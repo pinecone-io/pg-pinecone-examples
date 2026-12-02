@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search the Met</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --ink: #14161f; --muted: #5d6170; --faint: #8b8f9c; --line: #e4e5ea; --panel: #ffffff; --page: #f6f6f8;
+    --accent: #2d4ed8; --accent-soft: #e8edff; --bad: #b42318; --bad-soft: #fdecea; --good: #127a3f; --good-soft: #e6f4ec;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #eceef4; --muted: #a5a9b6; --faint: #7d8190; --line: #2c2f3a; --panel: #1a1c24; --page: #111218;
+      --accent: #8aa2ff; --accent-soft: #1f2645; --bad: #ff8a80; --bad-soft: #3a1d1b; --good: #6fd39b; --good-soft: #17301f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 16px 48px; }
+  .eyebrow { font: 600 13px/1 var(--mono); letter-spacing: .04em; color: var(--accent); margin: 0 0 10px; }
+  h1 { font-size: 34px; line-height: 1.15; margin: 0 0 8px; }
+  .lede { color: var(--muted); max-width: 720px; margin: 0 0 12px; }
+  .sizes { font: 13px/1.6 var(--mono); color: var(--muted); margin: 0 0 24px; }
+  .sizes strong { color: var(--ink); }
+  form { display: flex; flex-wrap: wrap; gap: 8px; }
+  input, select, button { font: inherit; border-radius: 10px; border: 1px solid var(--line); padding: 10px 12px;
+    background: var(--panel); color: var(--ink); }
+  input { flex: 1 1 260px; }
+  select { flex: 0 1 300px; }
+  button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; cursor: pointer; }
+  .examples { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 24px; font-size: 13px; color: var(--muted); }
+  .examples button { background: var(--panel); color: var(--ink); border-color: var(--line); font-weight: 400;
+    padding: 4px 10px; border-radius: 999px; }
+  .verdict { border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; background: var(--bad-soft); color: var(--ink); }
+  .verdict.ok { background: var(--good-soft); }
+  .verdict strong { color: var(--bad); }
+  .verdict.ok strong { color: var(--good); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+  .options { margin-bottom: 16px; overflow-x: auto; }
+  .options h2 { font-size: 18px; margin: 0 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.num { font-family: var(--mono); white-space: nowrap; }
+  td .cost { color: var(--muted); font-size: 12px; }
+  tr.selected { background: var(--accent-soft); }
+  tr.pick { cursor: pointer; }
+  .short-text { color: var(--bad); font-weight: 600; }
+  .full-text { color: var(--good); font-weight: 600; }
+  .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .card h2 { font-size: 18px; margin: 0; }
+  .how { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .badge { font: 600 13px/1 var(--mono); padding: 5px 8px; border-radius: 999px; white-space: nowrap;
+    background: var(--good-soft); color: var(--good); }
+  .badge.short { background: var(--bad-soft); color: var(--bad); }
+  ol { list-style: none; margin: 0; padding: 0; counter-reset: hit; }
+  li { counter-increment: hit; display: grid; grid-template-columns: 26px 56px 1fr auto; gap: 2px 10px;
+    padding: 8px 0; border-top: 1px solid var(--line); align-items: start; }
+  li::before { content: counter(hit); color: var(--faint); font: 13px/1.6 var(--mono); }
+  .thumb { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--line); }
+  li a { color: var(--ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+  li a:hover { color: var(--accent); text-decoration: underline; }
+  .distance { font: 12px/1.6 var(--mono); color: var(--faint); }
+  .embedded { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; font-weight: 400; }
+  .empty { color: var(--faint); font-size: 14px; padding: 8px 0; border-top: 1px solid var(--line); }
+  details { margin-top: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  summary { cursor: pointer; font-weight: 600; }
+  dl { display: grid; grid-template-columns: minmax(120px, 180px) 1fr; gap: 10px 16px; margin: 16px 0 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  code { font: 13px/1.5 var(--mono); background: var(--accent-soft); padding: 1px 5px; border-radius: 6px; }
+  .scorecard { margin-top: 16px; overflow-x: auto; }
+  .scorecard h2 { font-size: 18px; margin: 0 0 4px; }
+  .reading { margin: 12px 0 16px; padding-left: 18px; }
+  .reading li { display: list-item; border: 0; padding: 2px 0; grid-template-columns: none; }
+  .reading li::before { content: none; }
+  .bar-row { display: grid; grid-template-columns: minmax(160px, 260px) 1fr; gap: 10px; align-items: center;
+    margin: 6px 0; font-size: 14px; }
+  .bar { position: relative; height: 22px; background: var(--page); border-radius: 6px; overflow: hidden; }
+  .bar span { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 6px; }
+  .bar em { position: absolute; left: 8px; top: 2px; font: 600 12px/18px var(--mono); font-style: normal;
+    color: var(--ink); mix-blend-mode: normal; }
+  .bar-note { grid-column: 2; color: var(--muted); font-size: 12px; margin-top: -2px; }
+  .heat td { text-align: center; font: 12px/1.4 var(--mono); }
+  .heat td:first-child { text-align: left; font: 13px/1.4 system-ui, sans-serif; }
+  footer { color: var(--faint); font-size: 13px; margin-top: 24px; }
+  @media (max-width: 560px) { dl { grid-template-columns: 1fr; } h1 { font-size: 28px; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">pg_pinecone sample app</p>
+  <h1>Search the Met</h1>
+  <p class="lede" id="lede">Describe an object, pick a department, and run the same SQL on two Postgres databases: one with
+    pgvector's HNSW index, one with pg_pinecone's index.</p>
+  <p class="sizes" id="sizes"></p>
+
+  <form id="search">
+    <input id="q" value="paintings" aria-label="Describe an object">
+    <select id="department" aria-label="Department"><option value="">All departments</option></select>
+    <button>Search</button>
+  </form>
+  <div class="examples" id="examples">Try:</div>
+
+  <div class="verdict" id="verdict" hidden></div>
+
+  <section class="card options">
+    <h2>Every option for this search</h2>
+    <p class="how">The same query and filter, run five ways. Recall is how many of the true top 10 each one found.
+      Click a pgvector row to show its results on the left.</p>
+    <table>
+      <thead><tr><th>Method</th><th>Rows</th><th>Recall</th><th>Time</th></tr></thead>
+      <tbody id="methods"></tbody>
+    </table>
+  </section>
+
+  <div class="columns">
+    <section class="card">
+      <header><h2 id="left-title">pgvector</h2><span class="badge" id="left-count"></span></header>
+      <p class="how" id="left-how">HNSW index. Finds the nearest objects first, then applies the department filter.</p>
+      <ol id="left"></ol>
+    </section>
+    <section class="card">
+      <header><h2>pg_pinecone</h2><span class="badge" id="right-count"></span></header>
+      <p class="how">pg_pinecone index. Applies the department filter while it searches.</p>
+      <ol id="right"></ol>
+    </section>
+  </div>
+
+  <section class="card scorecard" id="scorecard" hidden>
+    <h2>How often does each method work?</h2>
+    <p class="how" id="scorecard-how"></p>
+    <ul class="reading" id="scorecard-reading"></ul>
+    <div id="scorecard-bars"></div>
+    <h2 style="margin-top: 20px">By department</h2>
+    <p class="how">Share of searches in each department where the method worked.</p>
+    <table class="heat"><thead id="heat-head"></thead><tbody id="heat-body"></tbody></table>
+  </section>
+
+  <details>
+    <summary>What is being searched, and what is embedded</summary>
+    <dl id="about"></dl>
+  </details>
+
+  <footer>Data and images: The Metropolitan Museum of Art Open Access (CC0). Each title links to the object's page on
+    metmuseum.org.</footer>
+</main>
+<script>
+const EXAMPLES = [
+  ["paintings", "Islamic Art"],
+  ["illuminated manuscript", "The Libraries"],
+  ["armor for a child", "Arms and Armor"],
+  ["tea bowl", "Asian Art"],
+  ["silk evening dress", "Costume Institute"],
+];
+const state = { about: null, methods: [], selected: "hnsw" };
+const q = document.getElementById("q");
+const department = document.getElementById("department");
+
+const objectLink = id => `https://www.metmuseum.org/art/collection/search/${id}`;
+const embeddedText = hit => (hit.document || "").replace(/^passage:\s*/, "");
+const clip = (text, size) => (text.length > size ? `${text.slice(0, size - 1)}…` : text);
+const number = value => Number(value).toLocaleString("en-US");
+const limit = () => (state.about ? state.about.limit : 10);
+const titleOf = hit => {
+  if (hit.title && hit.title !== "Untitled") return hit.title;
+  const parts = embeddedText(hit).split(". ").map(part => part.trim()).filter(Boolean);
+  return parts.filter(part => part !== hit.title && part !== "Untitled").slice(0, 2).join(", ") || `Object ${hit.object_id}`;
+};
+
+function hitItem(hit) {
+  const item = document.createElement("li");
+  const placeholder = () => Object.assign(document.createElement("span"), { className: "thumb" });
+  const thumb = hit.image
+    ? Object.assign(document.createElement("img"), { className: "thumb", src: hit.image, alt: "", loading: "lazy" })
+    : placeholder();
+  if (hit.image) thumb.addEventListener("error", () => thumb.replaceWith(placeholder()));
+  const text = document.createElement("span");
+  const anchor = Object.assign(document.createElement("a"), {
+    href: objectLink(hit.object_id), target: "_blank", rel: "noopener", textContent: titleOf(hit),
+  });
+  const embedded = Object.assign(document.createElement("span"), {
+    className: "embedded", textContent: clip(embeddedText(hit), 140),
+  });
+  text.append(anchor, embedded);
+  const distance = Object.assign(document.createElement("span"), {
+    className: "distance", textContent: hit.distance.toFixed(3), title: "cosine distance; lower is closer",
+  });
+  item.append(thumb, text, distance);
+  return item;
+}
+
+function renderList(listId, countId, method) {
+  const items = method.hits.map(hitItem);
+  if (!items.length) {
+    items.push(Object.assign(document.createElement("div"), { className: "empty", textContent: "No rows came back." }));
+  }
+  document.getElementById(listId).replaceChildren(...items);
+  const badge = document.getElementById(countId);
+  badge.textContent = `${method.hits.length} of ${limit()} · ${method.milliseconds} ms`;
+  badge.className = method.hits.length < limit() ? "badge short" : "badge";
+}
+
+function renderMethods() {
+  const rows = state.methods.map(method => {
+    const row = document.createElement("tr");
+    const isPgvector = method.key !== "pinecone";
+    row.className = (isPgvector ? "pick " : "") + (method.key === state.selected ? "selected" : "");
+    const rowsText = `${method.hits.length} of ${limit()}`;
+    row.innerHTML = `<td>${method.label}<div class="cost"></div></td>
+      <td class="num ${method.hits.length < limit() ? "short-text" : "full-text"}">${rowsText}</td>
+      <td class="num">${method.recall.toFixed(2)}</td><td class="num">${method.milliseconds} ms</td>`;
+    row.querySelector(".cost").textContent = method.cost;
+    if (isPgvector) row.addEventListener("click", () => { state.selected = method.key; showSelected(); });
+    return row;
+  });
+  document.getElementById("methods").replaceChildren(...rows);
+}
+
+function showSelected() {
+  const method = state.methods.find(item => item.key === state.selected) || state.methods[0];
+  document.getElementById("left-title").textContent = method.label;
+  document.getElementById("left-how").textContent = method.cost;
+  renderList("left", "left-count", method);
+  renderMethods();
+}
+
+function explain() {
+  const box = document.getElementById("verdict");
+  const room = department.value;
+  const hnsw = state.methods.find(item => item.key === "hnsw");
+  const pinecone = state.methods.find(item => item.key === "pinecone");
+  const width = state.about ? state.about.ef_search : 40;
+  const total = state.about ? number(state.about.rows) : "all";
+  const found = hnsw.hits.length;
+  box.hidden = false;
+  if (!room) {
+    box.className = "verdict ok";
+    box.innerHTML = "<strong>No filter, so both return a full list.</strong> Pick a department to see the difference.";
+  } else if (found < limit()) {
+    box.className = "verdict";
+    box.innerHTML = `<strong>pgvector returned ${found} of ${limit()}.</strong> It grabbed the ${width} closest objects
+      from all ${total}, then kept only the ones in ${room}. ${found === 1 ? "Only 1 was." : found ? `Only ${found} were.` : "None were."}
+      pg_pinecone searched inside ${room} from the start, so it kept going until it had ${pinecone.hits.length}.`;
+  } else {
+    box.className = "verdict ok";
+    box.innerHTML = `<strong>Both returned ${limit()}.</strong> Enough of the ${width} closest objects were in ${room}
+      this time. Try a smaller department or a query that fits other departments better.`;
+  }
+}
+
+function updateAddress() {
+  const params = new URLSearchParams({ q: q.value });
+  if (department.value) params.set("department", department.value);
+  history.replaceState(null, "", `?${params}`);
+}
+
+async function runSearch(event) {
+  if (event) event.preventDefault();
+  updateAddress();
+  const params = new URLSearchParams({ q: q.value, department: department.value });
+  const results = await (await fetch(`/api/search?${params}`)).json();
+  state.methods = results.methods;
+  state.selected = "hnsw";
+  showSelected();
+  renderList("right", "right-count", state.methods.find(item => item.key === "pinecone"));
+  explain();
+}
+
+function showAbout(about) {
+  state.about = about;
+  document.getElementById("lede").textContent = `Describe an object, pick a department, and run the same SQL on two
+    Postgres databases holding the same ${number(about.rows)} records from the Met's open-access collection: one with
+    pgvector's HNSW index, one with pg_pinecone's index.`;
+  const sizes = Object.entries(about.index_megabytes).flatMap(([database, indexes]) =>
+    Object.entries(indexes).map(([name, megabytes]) => `${database}: <strong>${number(megabytes)} MB</strong> (${name})`));
+  document.getElementById("sizes").innerHTML = `Index size · ${sizes.join(" · ")}`;
+  const rows = [
+    ["Searched", `${number(about.rows)} objects from the Met's open-access CSV, one row each, filtered by department.`],
+    ["Embedded per object", about.document_template],
+    ["Embedded per search", about.query_template],
+    ["Model", `${about.model}, ${about.dimension} dimensions, run locally`],
+    ["SQL, both sides", about.sql],
+    ["pgvector setting", `hnsw.ef_search = ${about.ef_search}: the number of nearest candidates HNSW collects before
+      the filter`],
+  ];
+  document.getElementById("about").replaceChildren(...rows.flatMap(([term, value]) => {
+    const dt = Object.assign(document.createElement("dt"), { textContent: term });
+    const dd = document.createElement("dd");
+    dd.append(Object.assign(document.createElement("code"), { textContent: value }));
+    return [dt, dd];
+  }));
+}
+
+const percent = value => `${Math.round(value * 100)}%`;
+const SHORT_LABELS = { hnsw: "HNSW default", hnsw_ef200: "ef_search 200", iterative: "Iterative scan",
+  exact: "Exact", pinecone: "pg_pinecone" };
+
+function scorecardReading(card) {
+  const byKey = Object.fromEntries(card.methods.map(method => [method.key, method]));
+  const pgvectorMethods = card.methods.filter(method => !["pinecone", "exact"].includes(method.key));
+  const best = pgvectorMethods.reduce((a, b) => (b.works_share > a.works_share ? b : a));
+  const versus = card.against_pinecone[best.key];
+  const pinecone = byKey.pinecone;
+  const exact = byKey.exact;
+  return [
+    `pgvector's default HNSW works in ${percent(byKey.hnsw.works_share)} of filtered searches: it usually comes back short.`,
+    `Its best fix, ${best.label.replace("pgvector HNSW, ", "")}, fills the page in ${percent(best.full_page_share)} of
+      searches but works in only ${percent(best.works_share)}, averaging ${best.mean_recall.toFixed(2)} of the true top
+      10 at a median ${best.median_ms} ms.`,
+    `pg_pinecone works in ${percent(pinecone.works_share)} at a median ${pinecone.median_ms} ms; exact search always
+      works but takes a median ${exact.median_ms} ms and grows with the department.`,
+    `Search by search, ${best.label.replace("pgvector HNSW, ", "")} was more accurate than pg_pinecone ${versus.better}
+      times, tied ${versus.tie} times and less accurate ${versus.worse} times.`,
+  ];
+}
+
+function scorecardBar(method) {
+  const row = document.createElement("div");
+  row.className = "bar-row";
+  row.innerHTML = `<div>${method.label}</div><div class="bar"><span></span><em></em></div>
+    <div class="bar-note"></div>`;
+  row.querySelector(".bar span").style.width = percent(method.works_share);
+  row.querySelector(".bar em").textContent = `works ${percent(method.works_share)}`;
+  row.querySelector(".bar-note").textContent = `fills the page ${percent(method.full_page_share)} · mean recall
+    ${method.mean_recall.toFixed(2)} · median ${method.median_ms} ms · 95th percentile ${method.p95_ms} ms`;
+  return row;
+}
+
+function heatCell(share) {
+  const cell = document.createElement("td");
+  cell.textContent = percent(share);
+  cell.style.background = `color-mix(in srgb, var(--good-soft) ${Math.round(share * 100)}%, var(--bad-soft))`;
+  return cell;
+}
+
+function renderScorecard(card) {
+  if (!card.available) return;
+  document.getElementById("scorecard").hidden = false;
+  document.getElementById("scorecard-how").textContent = `${card.queries} queries in each of ${card.departments}
+    departments, ${card.methods[0].searches} searches per method. "Works" means ${card.works_definition}.`;
+  document.getElementById("scorecard-reading").replaceChildren(...scorecardReading(card).map(text =>
+    Object.assign(document.createElement("li"), { textContent: text })));
+  document.getElementById("scorecard-bars").replaceChildren(...card.methods.map(scorecardBar));
+  const keys = card.methods.map(method => method.key);
+  const head = document.createElement("tr");
+  head.innerHTML = "<th>Department</th>" + keys.map(key => `<th>${SHORT_LABELS[key] || key}</th>`).join("");
+  document.getElementById("heat-head").replaceChildren(head);
+  document.getElementById("heat-body").replaceChildren(...Object.entries(card.by_department).map(([name, shares]) => {
+    const row = document.createElement("tr");
+    row.append(Object.assign(document.createElement("td"), { textContent: name }), ...keys.map(key => heatCell(shares[key])));
+    return row;
+  }));
+}
+
+function showExamples() {
+  const holder = document.getElementById("examples");
+  for (const [text, room] of EXAMPLES) {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: `${text} · ${room}` });
+    button.addEventListener("click", () => { q.value = text; department.value = room; runSearch(); });
+    holder.append(button);
+  }
+}
+
+async function start() {
+  const [counts, about] = await Promise.all([
+    (await fetch("/api/departments")).json(),
+    (await fetch("/api/about")).json(),
+  ]);
+  for (const [name, count] of Object.entries(counts)) {
+    department.add(new Option(`${name} (${number(count)})`, name));
+  }
+  const params = new URLSearchParams(location.search);
+  q.value = params.get("q") || "paintings";
+  department.value = params.has("department") ? params.get("department") : "Islamic Art";
+  showAbout(about);
+  showExamples();
+  runSearch();
+  fetch("/api/scorecard").then(response => response.json()).then(renderScorecard);
+}
+
+document.getElementById("search").addEventListener("submit", runSearch);
+start();
+</script>
+</body>
+</html>

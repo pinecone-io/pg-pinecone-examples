@@ -1,0 +1,37 @@
+name: met-filter-break
+
+services:
+  pgvector:
+    image: pgvector/pgvector:0.8.7-pg17
+    command: ["postgres", "-c", "maintenance_work_mem=2GB", "-c", "max_parallel_maintenance_workers=7"]
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: met
+    ports:
+      - "127.0.0.1:5441:5432"
+    shm_size: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d met"]
+      interval: 2s
+      retries: 30
+
+  pinecone:
+    image: pineconeteam/pg_pinecone:0.13.0-pg17
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=pg_pinecone
+      - -c
+      - maintenance_work_mem=2GB
+      - -c
+      - max_parallel_maintenance_workers=7
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: met
+    ports:
+      - "127.0.0.1:5442:5432"
+    shm_size: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d met"]
+      interval: 2s
+      retries: 30

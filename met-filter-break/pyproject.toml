@@ -1,0 +1,34 @@
+[project]
+name = "met-filter-break"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi",
+    "numpy",
+    "pgvector>=0.5.1",
+    "psycopg[binary]",
+    "sentence-transformers>=6.1.0",
+    "torch",
+    "transformers",
+    "uvicorn",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest",
+    "ruff",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
