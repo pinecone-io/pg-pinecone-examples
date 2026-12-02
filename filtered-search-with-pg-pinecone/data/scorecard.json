@@ -1,0 +1,214 @@
+{
+  "works_definition": "a full page and at least 90% of the true top 10",
+  "queries": 20,
+  "departments": 19,
+  "methods": [
+    {
+      "key": "hnsw",
+      "label": "pgvector HNSW, default settings",
+      "searches": 380,
+      "works_share": 0.068,
+      "full_page_share": 0.084,
+      "mean_recall": 0.107,
+      "median_ms": 1.9,
+      "p95_ms": 2.8
+    },
+    {
+      "key": "hnsw_ef200",
+      "label": "pgvector HNSW, ef_search = 200",
+      "searches": 380,
+      "works_share": 0.174,
+      "full_page_share": 0.179,
+      "mean_recall": 0.25,
+      "median_ms": 3.8,
+      "p95_ms": 6.1
+    },
+    {
+      "key": "iterative",
+      "label": "pgvector HNSW, iterative scan",
+      "searches": 380,
+      "works_share": 0.495,
+      "full_page_share": 0.926,
+      "mean_recall": 0.715,
+      "median_ms": 22.6,
+      "p95_ms": 51.9
+    },
+    {
+      "key": "exact",
+      "label": "Exact search, no index",
+      "searches": 380,
+      "works_share": 1.0,
+      "full_page_share": 1.0,
+      "mean_recall": 1.0,
+      "median_ms": 24.5,
+      "p95_ms": 144.5
+    },
+    {
+      "key": "pinecone",
+      "label": "pg_pinecone",
+      "searches": 380,
+      "works_share": 0.929,
+      "full_page_share": 1.0,
+      "mean_recall": 0.966,
+      "median_ms": 8.4,
+      "p95_ms": 27.0
+    }
+  ],
+  "against_pinecone": {
+    "hnsw": {
+      "better": 0,
+      "tie": 22,
+      "worse": 358
+    },
+    "hnsw_ef200": {
+      "better": 0,
+      "tie": 59,
+      "worse": 321
+    },
+    "iterative": {
+      "better": 11,
+      "tie": 141,
+      "worse": 228
+    },
+    "exact": {
+      "better": 45,
+      "tie": 335,
+      "worse": 0
+    }
+  },
+  "by_department": {
+    "Ancient West Asian Art": {
+      "hnsw": 0.0,
+      "hnsw_ef200": 0.15,
+      "iterative": 0.7,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Arms and Armor": {
+      "hnsw": 0.1,
+      "hnsw_ef200": 0.2,
+      "iterative": 0.45,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Arts of Africa, Oceania, and the Americas": {
+      "hnsw": 0.0,
+      "hnsw_ef200": 0.05,
+      "iterative": 0.6,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Asian Art": {
+      "hnsw": 0.25,
+      "hnsw_ef200": 0.45,
+      "iterative": 0.45,
+      "exact": 1.0,
+      "pinecone": 0.9
+    },
+    "Costume Institute": {
+      "hnsw": 0.05,
+      "hnsw_ef200": 0.1,
+      "iterative": 0.35,
+      "exact": 1.0,
+      "pinecone": 0.55
+    },
+    "Drawings and Prints": {
+      "hnsw": 0.15,
+      "hnsw_ef200": 0.4,
+      "iterative": 0.45,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Egyptian Art": {
+      "hnsw": 0.1,
+      "hnsw_ef200": 0.25,
+      "iterative": 0.55,
+      "exact": 1.0,
+      "pinecone": 0.9
+    },
+    "European Paintings": {
+      "hnsw": 0.05,
+      "hnsw_ef200": 0.05,
+      "iterative": 0.3,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "European Sculpture and Decorative Arts": {
+      "hnsw": 0.1,
+      "hnsw_ef200": 0.3,
+      "iterative": 0.55,
+      "exact": 1.0,
+      "pinecone": 0.85
+    },
+    "Greek and Roman Art": {
+      "hnsw": 0.1,
+      "hnsw_ef200": 0.25,
+      "iterative": 0.5,
+      "exact": 1.0,
+      "pinecone": 0.75
+    },
+    "Islamic Art": {
+      "hnsw": 0.15,
+      "hnsw_ef200": 0.2,
+      "iterative": 0.7,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Medieval Art": {
+      "hnsw": 0.05,
+      "hnsw_ef200": 0.15,
+      "iterative": 0.5,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Modern and Contemporary Art": {
+      "hnsw": 0.0,
+      "hnsw_ef200": 0.25,
+      "iterative": 0.65,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Musical Instruments": {
+      "hnsw": 0.05,
+      "hnsw_ef200": 0.05,
+      "iterative": 0.35,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "Photographs": {
+      "hnsw": 0.05,
+      "hnsw_ef200": 0.15,
+      "iterative": 0.35,
+      "exact": 1.0,
+      "pinecone": 0.7
+    },
+    "Robert Lehman Collection": {
+      "hnsw": 0.0,
+      "hnsw_ef200": 0.0,
+      "iterative": 0.8,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "The American Wing": {
+      "hnsw": 0.1,
+      "hnsw_ef200": 0.25,
+      "iterative": 0.75,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "The Cloisters": {
+      "hnsw": 0.0,
+      "hnsw_ef200": 0.05,
+      "iterative": 0.35,
+      "exact": 1.0,
+      "pinecone": 1.0
+    },
+    "The Libraries": {
+      "hnsw": 0.0,
+      "hnsw_ef200": 0.0,
+      "iterative": 0.05,
+      "exact": 1.0,
+      "pinecone": 1.0
+    }
+  }
+}

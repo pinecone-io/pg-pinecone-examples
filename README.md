@@ -4,7 +4,7 @@ Sample apps for [pg_pinecone](https://docs.pinecone.io/guides/pg-pinecone/quicks
 
 | App | What it shows |
 |---|---|
-| [met-filter-break](met-filter-break/) | Add a `WHERE` filter to a pgvector HNSW search over 503,480 Met Museum objects and it comes back short. The same SQL on pg_pinecone returns full, accurate pages. |
+| [filtered-search-with-pg-pinecone](filtered-search-with-pg-pinecone/) | Add a `WHERE` filter to a pgvector HNSW search over 503,480 Met Museum objects and it comes back short. The same SQL on pg_pinecone returns full, accurate pages. |
 
 ## License
 

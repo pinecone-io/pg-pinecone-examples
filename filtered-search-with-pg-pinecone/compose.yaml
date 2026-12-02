@@ -1,4 +1,4 @@
-name: met-filter-break
+name: filtered-search-with-pg-pinecone
 
 services:
   pgvector:
