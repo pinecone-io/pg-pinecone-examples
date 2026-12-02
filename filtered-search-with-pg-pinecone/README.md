@@ -128,6 +128,11 @@ reload with app.load, and make AGENTS.md Verify pass.
 
 ## How it's built
 
+Each box below is a file and the function in it that does the work; arrows point from the caller to what it calls. The app has two paths:
+
+- **Loading** (`app.load`): `data/fetch.py` downloads the Met's CSV and checks its checksum. `app/load.py` embeds each object with `app/embed.py`, copies the rows and vectors into both Postgres containers, and builds an HNSW index in each. Then `app/db.py` switches the `pinecone` container to pg_pinecone.
+- **Searching**: a search on the page goes to `app/web.py`, which hands it to `app/methods.py` to run five ways. The scorecard (`app/scorecard.py`) runs the same 380 searches from the command line and saves the results the page shows. Both end in `app/search.py`, which sends the same SQL to the `pgvector` and `pinecone` containers defined in `compose.yaml`.
+
 ```mermaid
 flowchart LR
   fetch[data/fetch.py verified_csv] --> load[app/load.py load_collection]
