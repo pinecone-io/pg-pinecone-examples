@@ -1,0 +1,29 @@
+name: Report a bug
+description: Something in an existing example doesn't work.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: example
+    attributes:
+      label: Which example
+      placeholder: filtered-search-with-pg-pinecone
+    validations:
+      required: true
+  - type: textarea
+    id: ran
+    attributes:
+      label: What you ran
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: OS, Docker version, and chip (Intel or Apple silicon)

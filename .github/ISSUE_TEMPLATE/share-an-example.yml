@@ -1,0 +1,25 @@
+name: Share an example
+description: You built something with pg_pinecone and want it linked from this repo.
+title: "[Example] "
+labels: ["community example"]
+body:
+  - type: input
+    id: repo
+    attributes:
+      label: Link to your repo
+    validations:
+      required: true
+  - type: textarea
+    id: shows
+    attributes:
+      label: What it shows about pg_pinecone
+      description: One or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: run
+    attributes:
+      label: How to run it
+      description: The commands, and anything needed first (Docker, a Pinecone key, a dataset download).
+    validations:
+      required: true
