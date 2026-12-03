@@ -77,4 +77,4 @@ Python with FastAPI, `sentence-transformers` and `torch`, managed with `uv`. One
 
 ## Final step with a free Pinecone key
 
-`SELECT pinecone.set_engine('objects', 'remote');` on the `pinecone` container moves search to Pinecone. The page and the compare script keep working. Tested on a 20,000-row sample; the filter carries over.
+`SELECT pinecone.set_engine('objects', 'remote');` on the `pinecone` container moves search to Pinecone; the page and filter keep working. Tested only on a 20,000-row sample (`app.load --size 20000`): the full collection would use most of a free Starter plan.

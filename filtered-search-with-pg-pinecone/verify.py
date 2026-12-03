@@ -24,6 +24,9 @@ def check_main_result() -> None:
         raise AssertionError(f"pg_pinecone returned fewer than 10 rows in: {', '.join(not_full)}")
     if not short_departments(results, "pgvector"):
         raise AssertionError("pgvector returned 10 rows everywhere, so the filter did not break")
+    exact_scans = [r.department for r in results if "seqscan" in r.pinecone_plan.split("+")]
+    if exact_scans:
+        raise AssertionError(f"pg_pinecone searched without its index in: {', '.join(exact_scans)}")
 
 
 def load_full_collection() -> None:
@@ -53,7 +56,7 @@ def run_steps() -> int:
                 traceback.print_exc(limit=3)
             print_logs()
             return 1
-    print("verify passed: pg_pinecone returned 10 rows in every department with at least 10 objects")
+    print("verify passed: pg_pinecone used its index and returned 10 rows in every department with at least 10 objects")
     return 0
 
 

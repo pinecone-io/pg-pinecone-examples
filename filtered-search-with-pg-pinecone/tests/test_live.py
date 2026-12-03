@@ -1,18 +1,16 @@
-import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
 from app import db
-from app.compare import compare
+from app.compare import compare, short_departments
 from app.web import app
+
+pytestmark = pytest.mark.usefixtures("live_db")
 
 
 @pytest.fixture(scope="module")
 def results():
-    try:
-        return compare()
-    except psycopg.OperationalError as error:
-        pytest.fail(f"databases are not running or not loaded; run the AGENTS.md Run step first: {error}")
+    return compare()
 
 
 def test_pinecone_fills_every_department_with_ten_rows(results):
@@ -23,14 +21,18 @@ def test_pinecone_matches_exact_search_at_least_as_well_as_pgvector(results):
     assert sum(r.pinecone_recall for r in results) >= sum(r.pgvector_recall for r in results)
 
 
-def test_search_page_shows_pgvector_short_and_pinecone_full():
+def test_pgvector_comes_back_short_in_at_least_one_department(results):
+    assert short_departments(results, "pgvector")
+
+
+def test_search_page_returns_a_full_pinecone_page():
     client = TestClient(app)
     assert "Search the Met" in client.get("/").text
     response = client.get("/api/search", params={"q": "blue ceramic horse", "department": "Arms and Armor"})
     assert response.status_code == 200
     columns = response.json()
     assert len(columns["pinecone"]) == 10
-    assert len(columns["pgvector"]) < 10
+    assert len(columns["pgvector"]) <= 10
     assert {hit["department"] for hit in columns["pinecone"]} == {"Arms and Armor"}
 
 

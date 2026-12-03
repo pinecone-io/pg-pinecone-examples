@@ -20,13 +20,27 @@ def sha256_of(path: Path) -> str:
 
 
 def verified_image_csv(path: Path = PATH) -> Path:
-    if not path.exists():
-        print(f"downloading {URL}", flush=True)
-        urllib.request.urlretrieve(URL, path)
-    found = sha256_of(path)
-    if SHA256 and found != SHA256:
-        raise ValueError(f"{path.name} has sha256 {found}, expected {SHA256}")
-    return path
+    if path.exists() and sha256_of(path) == SHA256:
+        return path
+    partial = path.with_name(path.name + ".part")
+    print(f"downloading {URL}", flush=True)
+    try:
+        urllib.request.urlretrieve(URL, partial)
+        found = sha256_of(partial)
+        if found != SHA256:
+            raise ValueError(f"{path.name} has sha256 {found}, expected {SHA256}")
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
+    return partial.replace(path)
+
+
+def image_csv_or_none(path: Path = PATH) -> Path | None:
+    try:
+        return verified_image_csv(path)
+    except (OSError, ValueError) as error:
+        print(f"skipping thumbnails, could not get {path.name}: {error}", flush=True)
+        return None
 
 
 def read_image_links(path: Path) -> dict[int, str]:
@@ -40,7 +54,8 @@ def read_image_links(path: Path) -> dict[int, str]:
 
 
 def image_links(path: Path = PATH) -> dict[int, str]:
-    return read_image_links(verified_image_csv(path))
+    found = image_csv_or_none(path)
+    return read_image_links(found) if found else {}
 
 
 if __name__ == "__main__":

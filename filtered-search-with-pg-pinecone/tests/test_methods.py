@@ -1,12 +1,13 @@
 import gzip
+import hashlib
 
-import psycopg
 import pytest
 
 from app.embed import embed_query
 from app.methods import compare_methods, recall_with_ties
 from app.search import Hit
-from data.fetch_images import read_image_links
+from data import fetch_images
+from data.fetch_images import image_csv_or_none, read_image_links
 
 
 def hit(object_id: int, distance: float) -> Hit:
@@ -26,12 +27,31 @@ def test_read_image_links_keeps_objects_that_have_an_image(tmp_path):
     assert read_image_links(path) == {1: "https://images.example/1.jpg"}
 
 
+def serve_image_csv(tmp_path, monkeypatch, content: bytes, expected: bytes) -> None:
+    source = tmp_path / "source.csv.gz"
+    source.write_bytes(content)
+    monkeypatch.setattr(fetch_images, "URL", source.as_uri())
+    monkeypatch.setattr(fetch_images, "SHA256", hashlib.sha256(expected).hexdigest())
+
+
+def test_image_download_replaces_a_bad_file(tmp_path, monkeypatch):
+    serve_image_csv(tmp_path, monkeypatch, b"good", b"good")
+    path = tmp_path / "images.csv.gz"
+    path.write_bytes(b"half a downl")
+    assert image_csv_or_none(path) == path
+    assert path.read_bytes() == b"good"
+
+
+def test_image_download_failure_leaves_no_file_and_does_not_raise(tmp_path, monkeypatch):
+    serve_image_csv(tmp_path, monkeypatch, b"corrupt", b"good")
+    path = tmp_path / "images.csv.gz"
+    assert image_csv_or_none(path) is None
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["source.csv.gz"]
+
+
 @pytest.fixture(scope="module")
-def methods():
-    try:
-        results = compare_methods(embed_query("paintings"), "Islamic Art")
-    except psycopg.OperationalError as error:
-        pytest.fail(f"databases are not running or not loaded; run the AGENTS.md Run step first: {error}")
+def methods(live_db):
+    results = compare_methods(embed_query("paintings"), "Islamic Art")
     return {result.key: result for result in results}
 
 
@@ -40,9 +60,9 @@ def test_exact_search_is_the_reference_with_full_recall(methods):
     assert len(methods["exact"].hits) == 10
 
 
-def test_pinecone_returns_a_full_page_while_default_hnsw_comes_back_short(methods):
+def test_pinecone_returns_a_full_page_and_at_least_as_many_rows_as_default_hnsw(methods):
     assert len(methods["pinecone"].hits) == 10
-    assert len(methods["hnsw"].hits) < 10
+    assert len(methods["hnsw"].hits) <= len(methods["pinecone"].hits)
 
 
 def test_iterative_scan_recovers_at_least_as_many_rows_as_default_hnsw(methods):

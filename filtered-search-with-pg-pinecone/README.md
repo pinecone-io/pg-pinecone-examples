@@ -65,7 +65,7 @@ SELECT ... FROM objects WHERE department = $1 ORDER BY embedding <=> $2 LIMIT 10
 
 pgvector's HNSW index filters after it searches. It collects the 40 nearest objects in the whole museum (`hnsw.ef_search`, default 40), and only then does Postgres drop the ones outside your department. Ask for 10 paintings in Islamic Art and only one of those 40 is from Islamic Art, so you get one row back.
 
-pgvector's fixes only partly help. Raising `ef_search` to 200 collects more candidates, but small departments still come back short. Iterative scan keeps collecting until the page is full, but the rows it adds are often not the closest. Exact search is always right, but it reads every row in the department, so it slows down as the department grows.
+pgvector's fixes only partly help. Raising `ef_search` to 200 collects more candidates, but small departments still come back short. Iterative scan keeps collecting until the page is full or it has scanned `hnsw.max_scan_tuples` rows (20,000 by default), and the rows it adds are often not the closest. Exact search is always right, but it reads every row in the department, so it slows down as the department grows.
 
 pg_pinecone takes the filter column when you create its index and applies the filter while it searches, so it keeps going until it has 10 rows from your department. This means it won't make the same misses that pgvector does.
 
@@ -97,16 +97,34 @@ This app runs two Postgres containers with the same data. `pgvector` keeps its H
 
 Everything above runs inside Postgres on pg_pinecone's `native` engine, with no Pinecone account. The same index can run on the `remote` engine instead: Pinecone stores and searches the vectors, and Postgres keeps the rows and your SQL. Use it when the table outgrows one Postgres server, or when you don't want vector search competing with your transactions.
 
-To try it, put a free Starter API key in `PINECONE_API_KEY` and run:
+Try it on a 20,000-object sample. Copying the full collection would use most of a free Starter plan: roughly 1.6 million of its 2 million monthly write units, and 1.5 GB of its 2 GB of storage. Loading the sample replaces the data in both databases, so run `uv run python -m app.load` again afterwards to get the full collection back for the comparisons above.
 
 ```bash
-docker compose exec pinecone psql -U postgres -d met -c "SELECT pinecone.set_api_key('$PINECONE_API_KEY')"
-docker compose exec pinecone psql -U postgres -d met -c "SELECT pinecone.set_engine('objects', 'remote')"
+uv run python -m app.load --size 20000
 ```
 
-pg_pinecone creates a Pinecone index and copies the vectors to it in the background; queries keep using the native index until the copy finishes. The department filter moves with it as Pinecone metadata. On a 20,000-row sample, once Pinecone had indexed the copy (about a minute), filtered searches found 9 or 10 of the exact top 10 in 100 to 400 ms.
+Put a free Starter API key in `PINECONE_API_KEY`, then open psql in the `pinecone` container with the key passed through:
 
-`SELECT pinecone.set_engine('objects', 'native');` switches back and deletes the Pinecone index.
+```bash
+docker compose exec -e PINECONE_API_KEY pinecone psql -U postgres -d met
+```
+
+```sql
+\getenv key PINECONE_API_KEY
+SELECT pinecone.set_api_key(:'key');
+SELECT pinecone.set_engine('objects', 'remote');
+SELECT table_name, mode, index_name, backlog FROM pinecone.status();
+```
+
+pg_pinecone creates a Pinecone index and copies the vectors to it in the background. `mode` is `promoting` while the copy runs, and queries keep using the native index until it finishes. The department filter moves with it as Pinecone metadata. On the 20,000-object sample, once Pinecone had indexed the copy (about a minute), filtered searches found 9 or 10 of the exact top 10 in 100 to 400 ms. If a copy doesn't finish, for example because the plan ran out of write units, the partial index stays in the [Pinecone console](https://app.pinecone.io/); delete it there.
+
+To switch back:
+
+```sql
+SELECT pinecone.set_engine('objects', 'native');
+```
+
+The call returns at once, but the switch takes longer. Queries stay on Pinecone until pg_pinecone's background worker starts rebuilding the native index. While it rebuilds, searches that use the index and writes to the table wait. When the rebuild succeeds, pg_pinecone deletes the Pinecone index. The table is back on `native` when it no longer appears in `SELECT table_name, mode FROM pinecone.status();`.
 
 ## Remix this example with agents
 

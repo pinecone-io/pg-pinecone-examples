@@ -14,7 +14,7 @@ import numpy as np
 from app import db
 from app.embed import MODEL_ID, document_text, embed_texts
 from data.fetch import verified_csv
-from data.fetch_images import verified_image_csv
+from data.fetch_images import image_csv_or_none
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SEED = 7
@@ -118,7 +118,7 @@ def load_collection(size: int | None = None, seed: int = SEED) -> list[MetObject
 
 def load_into_both(size: int | None, seed: int) -> list[MetObject]:
     with timed("read_and_sample"):
-        verified_image_csv()
+        image_csv_or_none()
         objects = read_objects(verified_csv())
         if size is not None:
             objects = sample_by_department(objects, size, seed)
